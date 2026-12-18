@@ -1,0 +1,27 @@
+name: Daily Webnovel Rank Scrape
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 每天北京时间 08:30
+  workflow_dispatch: {}
+
+permissions:
+  contents: write          # 使用自带 GITHUB_TOKEN 写入仓库，无需配置密钥
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m collector.run_daily
+      - name: Commit snapshot JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "chore: daily snapshot $(date -u +%F)"
+          git push
